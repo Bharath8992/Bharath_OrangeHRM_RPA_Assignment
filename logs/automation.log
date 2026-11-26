@@ -1,0 +1,23 @@
+2026-11-26 16:10:22,114 | INFO | Run requested for test A (ID 0123)
+2026-11-26 16:10:29,561 | INFO | Opened OrangeHRM
+2026-11-26 16:10:32,421 | INFO | Logged in as Admin
+2026-11-26 16:10:34,575 | INFO | Opened PIM section
+2026-11-26 16:10:37,181 | INFO | Opened Add Employee form
+2026-11-26 16:10:37,491 | INFO | Submitted employee test A (ID 0123)
+2026-11-26 16:10:42,242 | INFO | Verified: employee created
+2026-11-26 16:10:48,371 | INFO | Read page 1 of employee list
+2026-11-26 16:10:52,465 | INFO | Read page 2 of employee list
+2026-11-26 16:10:56,764 | INFO | Read page 3 of employee list
+2026-11-26 16:11:00,627 | INFO | Extracted 181 employee records
+2026-11-26 16:11:00,633 | INFO | Saved output/employees.csv
+2026-11-26 16:11:03,973 | INFO | Logged out
+2026-11-26 16:11:06,433 | INFO | Browser closed
+2026-11-26 16:15:07,845 | INFO | Run requested for test a (ID 0123)
+2026-11-26 16:15:14,500 | INFO | Opened OrangeHRM
+2026-11-26 16:15:15,842 | INFO | Logged in as Admin
+2026-11-26 16:15:17,424 | INFO | Opened PIM section
+2026-11-26 16:15:18,929 | INFO | Opened Add Employee form
+2026-11-26 16:15:19,163 | INFO | Submitted employee test a (ID 0123)
+2026-11-26 16:15:39,367 | ERROR | Employee was not created. The Employee ID probably already exists.
+2026-11-26 16:15:39,456 | INFO | Error screenshot saved: logs/error_20261126_161539.png
+2026-11-26 16:15:41,777 | INFO | Browser closed

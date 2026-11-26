@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OrangeHRM automation console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=3">
+  <style>
+    /* Everything this page needs on top of style.css (so only index.html + app.js must change) */
+    [hidden] { display: none !important; }
+    /* first visit: image left, form right */
+    .entry { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: 100vh; }
+    .entry-art { background: var(--ink); color: #fff; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 48px 56px; }
+    .entry-art .hero { width: 100%; max-width: 540px; height: auto; margin: 0 auto; display: block; }
+    .entry-art h1 { font-size: 30px; line-height: 1.25; font-weight: 600; margin: 0; max-width: 480px; }
+    .entry-art p { color: #aab6c2; margin: 0; max-width: 480px; font-size: 15px; }
+    .entry-form { display: grid; place-items: center; padding: 40px 24px; background: #fff; }
+    .entry-card { width: min(420px, 100%); }
+    .entry-card .form-title { font-size: 26px; margin: 0 0 4px; font-weight: 600; }
+    .entry-card .lead { margin: 0 0 6px; color: var(--ink-2); }
+    .entry-card h2 { font-size: 15px; margin: 22px 0 2px; }
+    /* after first success: same form docked in the dashboard's left panel */
+    .layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; max-width: 1360px; margin: 24px auto; padding: 0 24px; align-items: start; }
+    .panel { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 22px; position: sticky; top: 16px; }
+    .panel-form .form-title, .panel-form .lead { display: none; }
+    .panel-form h2 { font-size: 15px; margin: 18px 0 4px; }
+    .panel-form h2:first-of-type { margin-top: 0; }
+    table { table-layout: fixed; }
+    th:nth-child(1) { width: 14%; } th:nth-child(2) { width: 17%; } th:nth-child(3) { width: 15%; }
+    th:nth-child(4) { width: 15%; } th:nth-child(5) { width: 13%; } th:nth-child(6) { width: 14%; } th:nth-child(7) { width: 12%; }
+    td { overflow-wrap: anywhere; }
+    .dash { color: #b3bcc6; }
+    .script-warn { position: fixed; top: 0; left: 0; right: 0; z-index: 50; background: var(--bad); color: #fff; padding: 10px 16px; text-align: center; }
+    @media (max-width: 960px) {
+      .entry { grid-template-columns: 1fr; min-height: 0; }
+      .entry-art { padding: 28px 24px; gap: 14px; }
+      .entry-art .hero { max-width: 300px; }
+      .entry-art h1 { font-size: 22px; }
+      .entry-art p { display: none; }
+      .layout { grid-template-columns: 1fr; }
+      .panel { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div id="scriptWarn" class="script-warn" hidden>The page script did not load. Restart <b>python app.py</b>, then press Ctrl+Shift+R.</div>
+
+  <!-- VIEW 1: first visit (image left, form right) -->
+  <div id="entryView" class="entry">
+    <section class="entry-art">
+      <div class="brand"><span class="mark" aria-hidden="true"></span>HR automation console</div>
+      <img class="hero" src="{{ url_for('static', filename='hero.png') }}" alt="HR automation illustration">
+
+      <h1>Add an employee without touching OrangeHRM</h1>
+      <p>Enter the details once. The bot signs in, creates the employee, checks it saved, and brings back the full employee list.</p>
+    </section>
+    <section class="entry-form" id="entrySlot">
+      <form id="runForm" class="entry-card" onsubmit="return false" novalidate>
+        <h1 class="form-title">Start automation</h1>
+        <p class="lead">Sign in to OrangeHRM and describe the employee to add.</p>
+
+        <h2>Sign in to OrangeHRM</h2>
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="off" value="{{ defaults.username }}">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="off" value="{{ defaults.password }}">
+
+        <h2>New employee</h2>
+        <div class="row2">
+          <div><label for="first_name">First name</label><input id="first_name" name="first_name" maxlength="30"></div>
+          <div><label for="last_name">Last name</label><input id="last_name" name="last_name" maxlength="30"></div>
+        </div>
+        <label for="emp_id">Employee ID</label>
+        <input id="emp_id" name="emp_id" maxlength="10" placeholder="Must be unique, e.g. 90123">
+        <p class="hint">The bot signs in, adds this employee in PIM, reads the full list, then signs out.</p>
+        <p id="formError" class="form-error" role="alert" hidden></p>
+        <button id="runBtn" class="btn primary" type="submit">Add employee and sync list</button>
+        <button id="resetBtn" class="btn ghost" type="button">Clear employee fields</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- VIEW 2: dashboard (after the first successful run) -->
+  <div id="dashView" hidden>
+    <header class="topbar">
+      <div class="brand"><span class="mark" aria-hidden="true"></span>HR automation console</div>
+      <div class="topbar-meta">Target: opensource-demo.orangehrmlive.com</div>
+    </header>
+    <main class="layout">
+      <aside class="panel" id="panelSlot" aria-label="Automation inputs"></aside>
+
+      <section class="content">
+        <div class="summary" id="summary">
+          <div class="stat"><span class="stat-label">Run status</span><span id="statStatus" class="badge idle">Not run yet</span></div>
+          <div class="stat"><span class="stat-label">Last added</span><span id="statAdded" class="stat-value">None</span></div>
+          <div class="stat"><span class="stat-label">Run time</span><span id="statTime" class="stat-value">-</span></div>
+        </div>
+
+        <div class="card" id="stepsCard" hidden>
+          <button class="card-head toggle" id="stepsToggle" aria-expanded="true">
+            <h3>Execution log</h3><span id="stepsCount" class="muted"></span>
+          </button>
+          <ol id="steps" class="steps"></ol>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Employee list <span id="listCount" class="count">(0)</span></h3>
+            <div class="tools">
+              <div class="search"><input id="search" type="search" placeholder="Search name, ID, job title" aria-label="Search employees" disabled></div>
+              <select id="sort" aria-label="Sort employees" disabled>
+                <option value="new">Newly added</option>
+                <option value="az">Name A to Z</option>
+                <option value="za">Name Z to A</option>
+              </select>
+              <div class="menu">
+                <button id="dlBtn" class="btn outline" aria-haspopup="true" aria-expanded="false" disabled>Download</button>
+                <div id="dlMenu" class="menu-list" hidden>
+                  <button data-fmt="csv">CSV (current view)</button>
+                  <button data-fmt="xlsx">Excel (current view)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="table">
+              <thead><tr><th>Employee ID</th><th>First name</th><th>Last name</th><th>Job title</th><th>Status</th><th>Sub unit</th><th>Supervisor</th></tr></thead>
+              <tbody id="tbody"></tbody>
+            </table>
+            <div id="empty" class="empty"><strong>No employee data yet</strong><span>Run the automation to load the employee list.</span></div>
+          </div>
+          <div class="card-foot">
+            <span id="showing" class="muted"></span>
+            <div class="pager">
+              <button id="prev" class="btn outline sm" disabled>Previous</button>
+              <span id="pageInfo" class="muted"></span>
+              <button id="next" class="btn outline sm" disabled>Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="overlay" class="overlay" hidden>
+    <div class="running" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <strong>Automation is running</strong>
+      <span>A Chrome window will open and work by itself. This takes about a minute.</span>
+    </div>
+  </div>
+
+  <div id="modal" class="overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div id="modalIcon" class="icon"></div>
+      <h2 id="modalTitle"></h2>
+      <p id="modalText"></p>
+      <dl id="modalDetails" class="details"></dl>
+      <button id="modalClose" class="btn primary">Done</button>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}?v=3"></script>
+  <script>setTimeout(function () { if (!window.__appReady) document.getElementById("scriptWarn").hidden = false; }, 1500);</script>
+</body>
+</html>
